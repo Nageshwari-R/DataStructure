@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f2f5f1">
+    <title>Lab Equipment Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="#top" aria-label="Lab Equipment Desk home">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span>fieldwork<span class="brand-sub">LAB SYSTEMS</span></span>
+            </a>
+            <div class="nav-label">WORKSPACE</div>
+            <nav class="side-nav" aria-label="Main navigation">
+                <a class="nav-link active" href="#overview"><span class="nav-glyph grid-glyph" aria-hidden="true"></span>Overview</a>
+                <a class="nav-link" href="#inventory"><span class="nav-glyph box-glyph" aria-hidden="true"></span>Inventory</a>
+                <a class="nav-link" href="#requests"><span class="nav-glyph list-glyph" aria-hidden="true"></span>Requests<span class="nav-count" id="nav-request-count">0</span></a>
+            </nav>
+            <div class="sidebar-bottom">
+                <div class="lab-card">
+                    <span class="live-dot"></span>
+                    <div><strong>Central Stores</strong><small>Equipment desk</small></div>
+                    <span class="lab-more" aria-hidden="true">···</span>
+                </div>
+                <div class="sidebar-foot">DATA STRUCTURES PROJECT <span>PHASE 04</span></div>
+            </div>
+        </aside>
+
+        <main id="top" class="main-content">
+            <header class="topbar">
+                <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong>Overview</strong></div>
+                <div class="topbar-right"><span class="server-state"><i></i>Java server</span><button class="logout-button" id="logout-button" type="button">Sign out</button><span class="avatar" aria-label="Lab administrator">LA</span></div>
+            </header>
+
+            <section id="overview" class="page-intro">
+                <div>
+                    <p class="eyebrow">LAB OPERATIONS <span id="today-date"></span></p>
+                    <h1>Equipment desk<span class="title-period">.</span></h1>
+                    <p class="intro-copy">Inventory, requests, and allocation in one place.</p>
+                </div>
+                <button class="button button-primary" id="open-equipment-dialog" type="button"><span class="button-plus" aria-hidden="true">+</span> Add equipment</button>
+            </section>
+
+            <section class="metrics" aria-label="Inventory summary">
+                <article class="metric metric-green">
+                    <div class="metric-top"><span>AVAILABLE UNITS</span><span class="metric-symbol" aria-hidden="true">↗</span></div>
+                    <strong id="metric-units">—</strong>
+                    <small>Across all equipment</small>
+                </article>
+                <article class="metric">
+                    <div class="metric-top"><span>CATALOG ITEMS</span><span class="metric-symbol metric-box" aria-hidden="true">▦</span></div>
+                    <strong id="metric-items">—</strong>
+                    <small>Equipment records</small>
+                </article>
+                <article class="metric metric-coral">
+                    <div class="metric-top"><span>WAITING REQUESTS</span><span class="metric-symbol" aria-hidden="true">◷</span></div>
+                    <strong id="metric-requests">—</strong>
+                    <small>Pending allocation</small>
+                </article>
+                <article class="metric metric-yellow">
+                    <div class="metric-top"><span>LOW STOCK</span><span class="metric-symbol" aria-hidden="true">!</span></div>
+                    <strong id="metric-low">—</strong>
+                    <small>Two units or fewer</small>
+                </article>
+            </section>
+
+            <div class="section-heading" id="inventory">
+                <div><p class="eyebrow">STOCKROOM</p><h2>Equipment inventory</h2></div>
+                <label class="search-field"><span aria-hidden="true">⌕</span><input id="inventory-search" type="search" placeholder="Find equipment" aria-label="Search equipment"></label>
+            </div>
+
+            <section class="inventory-panel" aria-label="Equipment inventory table">
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>ITEM</th><th>ASSET ID</th><th>CATEGORY</th><th>LOCATION</th><th>AVAILABLE</th><th>STATUS</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody id="inventory-rows"><tr><td colspan="7" class="empty-cell">Connecting to inventory…</td></tr></tbody>
+                    </table>
+                </div>
+                <footer class="table-footer"><span id="inventory-count">0 items</span><span class="table-footer-note"><i class="live-dot"></i> Live inventory</span></footer>
+            </section>
+
+            <section class="workflow-grid">
+                <article class="workflow-column" id="requests">
+                    <div class="section-heading compact-heading">
+                        <div><p class="eyebrow">QUEUE <span class="queue-live"><i></i> LIVE</span></p><h2>Pending requests <span class="heading-count" id="heading-request-count">0</span></h2></div>
+                        <button class="button button-quiet" id="process-next" type="button" title="Process the oldest request"><span aria-hidden="true">↳</span> Process next</button>
+                    </div>
+                    <div class="request-panel">
+                        <div class="request-list" id="request-list"><div class="empty-state">No requests in the queue.</div></div>
+                        <form id="request-form" class="request-form">
+                            <div class="form-title"><span class="form-icon" aria-hidden="true">＋</span><strong>New equipment request</strong></div>
+                            <div class="form-row">
+                                <label>STUDENT NAME<input name="studentName" required maxlength="80" placeholder="e.g. A. Patel"></label>
+                                <label>REQUEST ID<input name="requestId" required maxlength="24" placeholder="R-105"></label>
+                            </div>
+                            <div class="form-row form-row-bottom">
+                                <label class="select-label">EQUIPMENT<select name="equipmentId" id="request-equipment" required></select></label>
+                                <label class="quantity-label">UNITS<input name="requestedQuantity" type="number" min="1" value="1" required></label>
+                                <button class="icon-button submit-request" type="submit" aria-label="Add request" title="Add request"><span aria-hidden="true">↗</span></button>
+                            </div>
+                            <p class="form-message" id="request-message" role="status"></p>
+                        </form>
+                    </div>
+                </article>
+
+                <article class="allocation-column">
+                    <div class="section-heading compact-heading">
+                        <div><p class="eyebrow">PHASE 04</p><h2>Greedy allocation</h2></div>
+                    </div>
+                    <div class="allocation-panel">
+                        <div class="allocation-rule"><span class="rule-icon" aria-hidden="true">↘</span><div><span class="rule-label">SELECTION RULE</span><strong>Smallest request first</strong></div></div>
+                        <div class="allocation-steps"><span>01 <b>Sort by units</b></span><span>02 <b>Check stock</b></span><span>03 <b>Allocate & update</b></span></div>
+                        <button class="button button-allocation" id="run-allocation" type="button"><span aria-hidden="true">▶</span> Run allocation</button>
+                        <p class="allocation-meta">Insertion sort · stable ties · O(r²) time</p>
+                        <div id="allocation-results" class="allocation-results" aria-live="polite"></div>
+                    </div>
+                </article>
+            </section>
+            <section class="calculator-section" aria-labelledby="calculator-title">
+                <div class="section-heading compact-heading">
+                    <div><p class="eyebrow">PHASE 01</p><h2 id="calculator-title">Stack calculator</h2></div>
+                </div>
+                <form id="expression-form" class="calculator-panel">
+                    <label for="expression-input">ARITHMETIC EXPRESSION</label>
+                    <input id="expression-input" name="expression" required maxlength="160" placeholder="e.g. 2 + 3 * (4 - 1)">
+                    <button class="button button-primary" type="submit">Evaluate</button>
+                    <output id="expression-result" class="expression-result" aria-live="polite">Result appears here</output>
+                </form>
+            </section>
+            <footer class="page-footer"><span>FIELDWORK <b>·</b> EQUIPMENT MANAGEMENT</span><span>MYSQL DATABASE <i class="live-dot"></i></span></footer>
+        </main>
+    </div>
+
+    <dialog id="equipment-dialog" class="equipment-dialog">
+        <form id="equipment-form" method="dialog">
+            <div class="dialog-heading"><div><p class="eyebrow">STOCKROOM</p><h2>Add equipment</h2></div><button class="dialog-close" type="button" id="close-equipment-dialog" aria-label="Close dialog">×</button></div>
+            <label>Equipment name<input name="equipmentName" required maxlength="80" placeholder="e.g. Digital caliper"></label>
+            <div class="form-row"><label>Asset ID<input name="equipmentId" required maxlength="24" placeholder="EQ-105"></label><label>Category<input name="category" required maxlength="40" placeholder="Measurement"></label></div>
+            <div class="form-row"><label>Location<input name="location" required maxlength="60" placeholder="Workshop"></label><label>Units<input name="quantity" type="number" min="1" value="1" required></label></div>
+            <label>Availability<select name="availability"><option>Available</option><option>In use</option><option>Under maintenance</option></select></label>
+            <p class="form-message" id="equipment-message" role="status"></p>
+            <div class="dialog-actions"><button class="button button-quiet" type="button" id="cancel-equipment">Cancel</button><button class="button button-primary" type="submit">Save equipment</button></div>
+        </form>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f2f5f1">
+    <title>Sign in | Fieldwork Lab Systems</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #17231f;
+            background: #f2f5f1;
+        }
+        * { box-sizing: border-box; }
+        body { min-width: 320px; min-height: 100vh; margin: 0; }
+        button, input { font: inherit; }
+        .layout { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+        .welcome {
+            display: flex; flex-direction: column; justify-content: space-between;
+            padding: 42px clamp(30px, 7vw, 100px); background: #17251f; color: #f5f8f5;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; color: inherit; font-size: 19px; font-weight: 800; }
+        .brand small { display: block; margin-top: 4px; color: #8c9e94; font-size: 9px; letter-spacing: 1px; }
+        .mark { display: grid; grid-template: repeat(2, 8px) / repeat(2, 8px); gap: 3px; transform: rotate(-9deg); }
+        .mark i { width: 8px; height: 8px; border-radius: 2px; background: #bcdd83; }
+        .mark i:last-child { background: #ea815d; }
+        .welcome-copy { max-width: 520px; margin: 50px 0; }
+        .eyebrow { margin: 0 0 12px; color: #8a9690; font: 10px Consolas, monospace; letter-spacing: 1px; }
+        h1 { margin: 0; font-size: clamp(38px, 5vw, 64px); line-height: 1.08; letter-spacing: -2px; }
+        h1 span { color: #ea815d; }
+        .welcome-copy > p:last-child { max-width: 390px; margin-top: 20px; color: #aab8af; font-size: 15px; line-height: 1.7; }
+        .welcome footer, .panel footer { color: #829188; font: 9px Consolas, monospace; letter-spacing: .7px; }
+        .panel { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 42px 25px 24px; }
+        .card { width: min(100%, 390px); padding: 42px; border: 1px solid #e4e9e4; border-radius: 7px; background: #fff; box-shadow: 0 18px 50px rgb(26 42 32 / 6%); }
+        .card .eyebrow { color: #176b4b; }
+        h2 { margin: 0; font-size: 25px; line-height: 1.25; }
+        .intro { margin: 10px 0 28px; color: #77817b; font-size: 13px; line-height: 1.6; }
+        label { display: block; margin: 18px 0 7px; color: #526057; font-size: 12px; font-weight: 700; }
+        input { width: 100%; height: 45px; padding: 0 12px; border: 1px solid #dce4dd; border-radius: 4px; outline: 0; }
+        input:focus { border-color: #5d9a76; box-shadow: 0 0 0 3px rgb(23 107 75 / 10%); }
+        .error { min-height: 18px; margin: 10px 0 4px; color: #b54130; font-size: 12px; }
+        button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 46px; padding: 0 15px; border: 0; border-radius: 4px; background: #176b4b; color: #fff; font-weight: 700; cursor: pointer; }
+        button:hover:not(:disabled) { background: #124b39; }
+        button:disabled { cursor: wait; opacity: .75; }
+        .panel footer { margin-top: auto; padding-top: 30px; color: #929c94; }
+        @media (max-width: 760px) {
+            .layout { grid-template-columns: 1fr; }
+            .welcome { min-height: 230px; padding: 25px 26px; }
+            .welcome-copy { margin: 35px 0 0; }
+            h1 { max-width: 460px; font-size: clamp(30px, 8vw, 44px); letter-spacing: -1px; }
+            .welcome-copy > p:last-child { margin-top: 10px; font-size: 13px; }
+            .welcome footer { display: none; }
+            .panel { justify-content: flex-start; padding: 25px 18px 18px; }
+            .card { padding: 30px 25px; }
+            .panel footer { margin-top: 20px; padding-top: 10px; }
+        }
+        @media (max-width: 390px) {
+            .card { padding: 25px 20px; }
+            h2 { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="layout">
+        <section class="welcome">
+            <div class="brand">
+                <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span>fieldwork<small>LAB SYSTEMS</small></span>
+            </div>
+            <div class="welcome-copy">
+                <p class="eyebrow">LAB OPERATIONS</p>
+                <h1>Your equipment desk, all in one place<span>.</span></h1>
+                <p>Manage inventory, requests, and allocations with ease.</p>
+            </div>
+            <footer>EQUIPMENT DESK · CENTRAL STORES</footer>
+        </section>
+        <section class="panel">
+            <form class="card" id="login-form">
+                <p class="eyebrow">WELCOME BACK</p>
+                <h2>Sign in to your workspace</h2>
+                <p class="intro">Enter your administrator credentials to continue.</p>
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <p class="error" id="login-error" role="alert" aria-live="polite"></p>
+                <button id="login-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+            </form>
+            <footer>FIELDWORK · EQUIPMENT MANAGEMENT</footer>
+        </section>
+    </main>
+    <script>
+        const form = document.querySelector('#login-form');
+        const errorMessage = document.querySelector('#login-error');
+        const submitButton = document.querySelector('#login-submit');
+
+        fetch('/api/session')
+            .then(response => {
+                if (!response.ok) throw new Error('Could not verify your sign-in session.');
+                return response.json();
+            })
+            .then(session => {
+                if (session.authenticated) window.location.replace('/index.html');
+            })
+            .catch(error => {
+                errorMessage.textContent = error.message;
+            });
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            errorMessage.textContent = '';
+            submitButton.disabled = true;
+            submitButton.textContent = 'Signing in…';
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams(new FormData(form))
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Sign in failed.');
+                window.location.replace('/index.html');
+            } catch (error) {
+                errorMessage.textContent = error.message;
+                submitButton.disabled = false;
+                submitButton.innerHTML = 'Sign in <span aria-hidden="true">→</span>';
+            }
+        });
+    </script>
+</body>
+</html>
