@@ -1,17 +1,19 @@
 package phase2;
 
+import phase1.Equipment;
+
 /**
- * Represents undirected connections between laboratory locations using adjacency lists.
+ * Represents equipment records as an undirected graph, connecting records in the same category.
  */
 public class EquipmentLocationGraph {
     private static class Vertex {
-        String location;
+        Equipment equipment;
         Neighbor neighbors;
         Vertex next;
         boolean visited;
 
-        Vertex(String location) {
-            this.location = location;
+        Vertex(Equipment equipment) {
+            this.equipment = equipment;
         }
     }
 
@@ -37,142 +39,125 @@ public class EquipmentLocationGraph {
     private Vertex vertices;
 
     /**
-     * Adds an undirected connection between two distinct locations.
+     * Rebuilds the graph from equipment records, connecting equipment in the same category.
      *
-     * @param firstLocation one endpoint of the connection
-     * @param secondLocation the other endpoint of the connection
-     * @return {@code true} if a new connection was added
+     * @param equipmentRecords the current equipment inventory
      */
-    public boolean addConnection(String firstLocation, String secondLocation) {
-        if (firstLocation == null || secondLocation == null) {
-            return false;
-        }
-
-        String firstName = firstLocation.trim();
-        String secondName = secondLocation.trim();
-        if (firstName.isEmpty() || secondName.isEmpty()
-                || firstName.equalsIgnoreCase(secondName)) {
-            return false;
-        }
-
-        Vertex first = findOrCreateVertex(firstName);
-        Vertex second = findOrCreateVertex(secondName);
-        if (hasNeighbor(first, second)) {
-            return false;
-        }
-
-        first.neighbors = new Neighbor(second, first.neighbors);
-        second.neighbors = new Neighbor(first, second.neighbors);
-        return true;
-    }
-
-    /** Prints every location and its directly connected locations. */
-    public void displayGraph() {
-        if (vertices == null) {
-            System.out.println("No location connections have been added.");
+    public void rebuildGraph(Equipment[] equipmentRecords) {
+        vertices = null;
+        if (equipmentRecords == null) {
             return;
         }
 
-        Vertex current = vertices;
-        while (current != null) {
-            System.out.print(current.location + " ->");
-            Neighbor neighbor = current.neighbors;
-            while (neighbor != null) {
-                System.out.print(" " + neighbor.vertex.location);
-                neighbor = neighbor.next;
+        for (Equipment equipment : equipmentRecords) {
+            if (equipment != null) {
+                Vertex created = new Vertex(equipment);
+                created.next = vertices;
+                vertices = created;
+            }
+        }
+
+        for (Vertex first = vertices; first != null; first = first.next) {
+            for (Vertex second = first.next; second != null; second = second.next) {
+                String firstCategory = first.equipment.getCategory();
+                String secondCategory = second.equipment.getCategory();
+                if (firstCategory != null && secondCategory != null
+                        && !firstCategory.trim().isEmpty()
+                        && firstCategory.trim().equalsIgnoreCase(secondCategory.trim())) {
+                    first.neighbors = new Neighbor(second, first.neighbors);
+                    second.neighbors = new Neighbor(first, second.neighbors);
+                }
+            }
+        }
+    }
+
+    /** Prints each equipment record and the IDs of its directly connected records. */
+    public void displayGraph() {
+        if (vertices == null) {
+            System.out.println("No equipment records are available in the graph.");
+            return;
+        }
+
+        for (Vertex current = vertices; current != null; current = current.next) {
+            System.out.print(current.equipment.getEquipmentId() + " ("
+                    + current.equipment.getEquipmentName() + ") ->");
+            for (Neighbor neighbor = current.neighbors; neighbor != null; neighbor = neighbor.next) {
+                System.out.print(" " + neighbor.vertex.equipment.getEquipmentId());
             }
             System.out.println();
-            current = current.next;
         }
     }
 
     /**
-     * Traverses locations reachable from the starting location using breadth-first search.
+     * Finds an equipment record by ID using breadth-first search across graph components.
      *
-     * @param startingLocation the location from which to begin
+     * @param equipmentId the equipment ID to find
+     * @return the matching equipment record, or {@code null} when it is not found
      */
-    public void breadthFirstTraversal(String startingLocation) {
-        resetVisited();
-        Vertex start = findVertex(startingLocation.trim());
-        if (start == null) {
-            System.out.println("Location not found. Add a connection containing that location first.");
-            return;
-        }
-
-        QueueNode front = new QueueNode(start);
-        QueueNode rear = front;
-        start.visited = true;
-        System.out.println("Breadth-first traversal:");
-
-        while (front != null) {
-            Vertex current = front.vertex;
-            System.out.println(current.location);
-            front = front.next;
-            if (front == null) {
-                rear = null;
-            }
-
-            Neighbor neighbor = current.neighbors;
-            while (neighbor != null) {
-                if (!neighbor.vertex.visited) {
-                    neighbor.vertex.visited = true;
-                    QueueNode newNode = new QueueNode(neighbor.vertex);
-                    if (rear == null) {
-                        front = newNode;
-                        rear = newNode;
-                    } else {
-                        rear.next = newNode;
-                        rear = newNode;
-                    }
-                }
-                neighbor = neighbor.next;
-            }
-        }
-    }
-
-    private Vertex findOrCreateVertex(String location) {
-        Vertex existing = findVertex(location);
-        if (existing != null) {
-            return existing;
-        }
-
-        Vertex created = new Vertex(location);
-        created.next = vertices;
-        vertices = created;
-        return created;
-    }
-
-    private Vertex findVertex(String location) {
-        if (location == null) {
+    public Equipment searchEquipment(String equipmentId) {
+        if (equipmentId == null || equipmentId.trim().isEmpty()) {
             return null;
         }
 
-        Vertex current = vertices;
-        while (current != null) {
-            if (current.location.equalsIgnoreCase(location)) {
-                return current;
+        resetVisited();
+        for (Vertex componentStart = vertices; componentStart != null;
+                componentStart = componentStart.next) {
+            if (componentStart.visited) {
+                continue;
             }
-            current = current.next;
+
+            QueueNode front = new QueueNode(componentStart);
+            QueueNode rear = front;
+            componentStart.visited = true;
+
+            while (front != null) {
+                Vertex current = front.vertex;
+                if (current.equipment.getEquipmentId().equalsIgnoreCase(equipmentId.trim())) {
+                    return current.equipment;
+                }
+
+                front = front.next;
+                if (front == null) {
+                    rear = null;
+                }
+
+                for (Neighbor neighbor = current.neighbors; neighbor != null;
+                        neighbor = neighbor.next) {
+                    if (!neighbor.vertex.visited) {
+                        neighbor.vertex.visited = true;
+                        QueueNode queued = new QueueNode(neighbor.vertex);
+                        if (rear == null) {
+                            front = queued;
+                            rear = queued;
+                        } else {
+                            rear.next = queued;
+                            rear = queued;
+                        }
+                    }
+                }
+            }
         }
         return null;
     }
 
-    private boolean hasNeighbor(Vertex vertex, Vertex expected) {
-        Neighbor current = vertex.neighbors;
-        while (current != null) {
-            if (current.vertex == expected) {
-                return true;
-            }
-            current = current.next;
+    /**
+     * Searches for equipment by ID using breadth-first search and prints the result.
+     *
+     * @param equipmentId the equipment ID to find
+     */
+    public void breadthFirstSearch(String equipmentId) {
+        Equipment equipment = searchEquipment(equipmentId);
+        if (equipment == null) {
+            System.out.println("Equipment not found in the graph.");
+        } else {
+            System.out.println("Equipment found in the graph:");
+            System.out.println(equipment);
         }
-        return false;
     }
 
     private void resetVisited() {
-        Vertex current = vertices;
-        while (current != null) {
+        for (Vertex current = vertices; current != null; current = current.next) {
             current.visited = false;
-            current = current.next;
         }
     }
 }

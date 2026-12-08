@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Requests - Lab Equipment Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="/" aria-label="Lab Equipment Desk home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>fieldwork<span class="brand-sub">LAB SYSTEMS</span></span></a>
+            <div class="nav-label">WORKSPACE</div>
+            <nav class="side-nav" aria-label="Main navigation">
+                <a class="nav-link" href="/"><span class="nav-glyph grid-glyph" aria-hidden="true"></span>Overview</a>
+                <a class="nav-link" href="/inventory"><span class="nav-glyph box-glyph" aria-hidden="true"></span>Inventory</a>
+                <a class="nav-link active" href="/requests"><span class="nav-glyph list-glyph" aria-hidden="true"></span>Requests<span class="nav-count" id="nav-request-count">0</span></a>
+            </nav>
+            <div class="sidebar-bottom"><div class="lab-card"><span class="live-dot"></span><div><strong>Central Stores</strong><small>Equipment desk</small></div></div><div class="sidebar-foot">DATA STRUCTURES PROJECT</div></div>
+        </aside>
+        <main class="main-content">
+            <header class="topbar"><div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong>Requests</strong></div><div class="topbar-right"><span class="server-state"><i></i>Java server</span><button class="logout-button" id="logout-button" type="button">Logout</button><span class="avatar">LA</span></div></header>
+            <section class="page-intro"><div><p class="eyebrow">REQUEST DESK</p><h1>Requests queue<span class="title-period">.</span></h1><p class="intro-copy">Create and process equipment requests.</p></div></section>
+            <section class="workflow-grid">
+                <article class="workflow-column">
+                    <div class="section-heading compact-heading"><div><p class="eyebrow">QUEUE <span class="queue-live"><i></i> LIVE</span></p><h2>Pending requests <span class="heading-count" id="heading-request-count">0</span></h2></div><button class="button button-quiet" id="process-next" type="button"><span aria-hidden="true">↳</span> Process next</button></div>
+                    <div class="request-panel">
+                        <div class="request-list" id="request-list"><div class="empty-state">No requests in the queue.</div></div>
+                        <form id="request-form" class="request-form">
+                            <div class="form-title"><span class="form-icon" aria-hidden="true">＋</span><strong>New equipment request</strong></div>
+                            <div class="form-row"><label>STUDENT NAME<input name="studentName" required maxlength="80" placeholder="e.g. A. Patel"></label><label>REQUEST ID<input name="requestId" required maxlength="24" placeholder="R-105"></label></div>
+                            <div class="form-row form-row-bottom"><label class="select-label">EQUIPMENT<select name="equipmentId" id="request-equipment" required></select></label><label class="quantity-label">UNITS<input name="requestedQuantity" type="number" min="1" value="1" required></label><button class="icon-button submit-request" type="submit" aria-label="Add request" title="Add request">↗</button></div>
+                            <p class="form-message" id="request-message" role="status"></p>
+                        </form>
+                    </div>
+                </article>
+                <article class="allocation-column">
+                    <div class="section-heading compact-heading"><div><p class="eyebrow">ALLOCATION</p><h2>Greedy allocation</h2></div></div>
+                    <div class="allocation-panel">
+                        <div class="allocation-rule"><span class="rule-icon" aria-hidden="true">↘</span><div><span class="rule-label">SELECTION RULE</span><strong>Smallest request first</strong></div></div>
+                        <div class="allocation-steps"><span>01 <b>Sort by units</b></span><span>02 <b>Check stock</b></span><span>03 <b>Allocate & update</b></span></div>
+                        <button class="button button-allocation" id="run-allocation" type="button"><span aria-hidden="true">▶</span> Run allocation</button>
+                        <p class="allocation-meta">Insertion sort · stable ties · O(r²) time</p>
+                        <div id="allocation-results" class="allocation-results" aria-live="polite"></div>
+                    </div>
+                </article>
+            </section>
+            <footer class="page-footer"><span>FIELDWORK <b>·</b> EQUIPMENT MANAGEMENT</span><span>MYSQL DATABASE <i class="live-dot"></i></span></footer>
+        </main>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

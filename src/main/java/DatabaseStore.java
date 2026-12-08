@@ -9,7 +9,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Stores equipment, requests, and allocation outcomes in a MySQL database.
@@ -28,12 +30,14 @@ public class DatabaseStore implements AutoCloseable {
                     + "availability VARCHAR(50) NOT NULL, location VARCHAR(255) NOT NULL)");
             statement.execute("CREATE TABLE IF NOT EXISTS equipment_requests ("
                     + "queue_order BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, "
-                    + "request_id VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL UNIQUE, "
+                    + "request_id VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL, "
                     + "equipment_id VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL, "
                     + "student_name VARCHAR(255) NOT NULL, "
                     + "requested_quantity INTEGER NOT NULL CHECK (requested_quantity > 0), "
-                    + "status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'ALLOCATED', 'REJECTED')))");
+                    + "status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'ALLOCATED', 'REJECTED')), "
+                    + "UNIQUE KEY uq_request_equipment (request_id, equipment_id))");
         }
+        ensureRequestIdIndexes();
     }
 
     /** Inserts the supplied sample inventory only when the equipment table is empty. */
@@ -97,11 +101,12 @@ public class DatabaseStore implements AutoCloseable {
         }
     }
 
-    /** Returns whether a request identifier is already stored. */
-    public synchronized boolean hasRequestId(String requestId) throws SQLException {
+    /** Returns whether this request identifier is already used for the equipment. */
+    public synchronized boolean hasRequestId(String requestId, String equipmentId) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT 1 FROM equipment_requests WHERE request_id = ?")) {
+                "SELECT 1 FROM equipment_requests WHERE request_id = ? AND equipment_id = ?")) {
             statement.setString(1, requestId);
+            statement.setString(2, equipmentId);
             try (ResultSet result = statement.executeQuery()) {
                 return result.next();
             }
@@ -167,9 +172,10 @@ public class DatabaseStore implements AutoCloseable {
                 }
                 try (PreparedStatement statement = connection.prepareStatement(
                         "UPDATE equipment_requests SET status = ? "
-                                + "WHERE request_id = ? AND status = 'PENDING'")) {
+                                + "WHERE request_id = ? AND equipment_id = ? AND status = 'PENDING'")) {
                     statement.setString(1, outcome.isAllocated() ? "ALLOCATED" : "REJECTED");
                     statement.setString(2, request.getRequestId());
+                    statement.setString(3, request.getEquipmentId());
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException("Pending request no longer exists.");
                     }
@@ -181,6 +187,36 @@ public class DatabaseStore implements AutoCloseable {
             throw exception;
         } finally {
             connection.setAutoCommit(originalAutoCommit);
+        }
+    }
+
+    private void ensureRequestIdIndexes() throws SQLException {
+        Map<String, String> uniqueIndexes = new LinkedHashMap<String, String>();
+        String sql = "SELECT INDEX_NAME, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') "
+                + "FROM INFORMATION_SCHEMA.STATISTICS "
+                + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'equipment_requests' "
+                + "AND NON_UNIQUE = 0 GROUP BY INDEX_NAME";
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery(sql)) {
+            while (result.next()) {
+                uniqueIndexes.put(result.getString(1), result.getString(2));
+            }
+        }
+
+        boolean hasRequestEquipmentIndex = false;
+        try (Statement statement = connection.createStatement()) {
+            for (Map.Entry<String, String> index : uniqueIndexes.entrySet()) {
+                if ("request_id".equalsIgnoreCase(index.getValue())) {
+                    String indexName = index.getKey().replace("`", "``");
+                    statement.execute("ALTER TABLE equipment_requests DROP INDEX `" + indexName + "`");
+                } else if ("request_id,equipment_id".equalsIgnoreCase(index.getValue())) {
+                    hasRequestEquipmentIndex = true;
+                }
+            }
+            if (!hasRequestEquipmentIndex) {
+                statement.execute("ALTER TABLE equipment_requests "
+                        + "ADD UNIQUE KEY uq_request_equipment (request_id, equipment_id)");
+            }
         }
     }
 

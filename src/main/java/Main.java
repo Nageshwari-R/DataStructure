@@ -9,119 +9,100 @@ import phase2.EquipmentBinaryTree;
 import phase2.EquipmentLocationGraph;
 import phase3.EquipmentAlgorithms;
 import phase3.EquipmentBinarySearchTree;
-import phase4.ExpressionEvaluator;
 import phase4.GreedyRequestAllocator;
+import phase4.ExpressionEvaluator;
 
 public class Main {
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        EquipmentLinkedList equipmentList = new EquipmentLinkedList();
-        RequestQueue requestQueue = new RequestQueue();
-        EquipmentBinaryTree equipmentTree = new EquipmentBinaryTree();
-        EquipmentBinarySearchTree equipmentSearchTree = new EquipmentBinarySearchTree();
-        EquipmentLocationGraph locationGraph = new EquipmentLocationGraph();
-        boolean running = true;
+        try (Scanner scanner = new Scanner(System.in)) {
+            EquipmentLinkedList equipmentList = new EquipmentLinkedList();
+            RequestQueue requestQueue = new RequestQueue();
+            EquipmentBinaryTree equipmentTree = new EquipmentBinaryTree();
+            EquipmentBinarySearchTree equipmentSearchTree = new EquipmentBinarySearchTree();
+            EquipmentLocationGraph equipmentGraph = new EquipmentLocationGraph();
+            boolean running = true;
 
-        System.out.println("===== LABORATORY EQUIPMENT MANAGEMENT SYSTEM =====");
+            System.out.println("===== LABORATORY EQUIPMENT MANAGEMENT SYSTEM =====");
 
-        while (running) {
-            displayMenu();
-            int choice = readInteger(scanner, "Enter your choice: ");
+            while (running) {
+                int choice = readInteger(scanner, "Enter your choice: ");
 
-            switch (choice) {
-                case 1:
-                    addEquipment(scanner, equipmentList, equipmentTree, equipmentSearchTree);
-                    break;
-                case 2:
-                    equipmentList.displayEquipment();
-                    break;
-                case 3:
-                    searchEquipment(scanner, equipmentList);
-                    break;
-                case 4:
-                    deleteEquipment(scanner, equipmentList, equipmentTree, equipmentSearchTree);
-                    break;
-                case 5:
-                    addRequest(scanner, requestQueue, equipmentList);
-                    break;
-                case 6:
-                    processNextRequest(requestQueue, equipmentList);
-                    break;
-                case 7:
-                    requestQueue.displayRequests();
-                    break;
-                case 8:
-                    System.out.println("Preorder traversal:");
-                    equipmentTree.displayPreOrder();
-                    System.out.println("Inorder traversal:");
-                    equipmentTree.displayInOrder();
-                    System.out.println("Postorder traversal:");
-                    equipmentTree.displayPostOrder();
-                    break;
-                case 9:
-                    searchEquipmentTree(scanner, equipmentSearchTree);
-                    break;
-                case 10:
-                    addLocationConnection(scanner, locationGraph);
-                    break;
-                case 11:
-                    locationGraph.displayGraph();
-                    break;
-                case 12:
-                    traverseLocations(scanner, locationGraph);
-                    break;
-                case 13:
-                    searchEquipmentBinary(scanner, equipmentList);
-                    break;
-                case 14:
-                    displayEquipmentSorted(equipmentList);
-                    break;
-                case 15:
-                    displayAlgorithmEfficiency();
-                    break;
-                case 16:
-                    running = false;
-                    System.out.println("Thank you for using the system.");
-                    break;
-                case 17:
-                    allocateRequestsGreedy(requestQueue, equipmentList);
-                    break;
-                case 18:
-                    evaluateExpression(scanner);
-                    break;
-                default:
-                    System.out.println("Invalid choice. Please try again.");
+                switch (choice) {
+                    case 1:
+                        addEquipment(scanner, equipmentList, equipmentTree, equipmentSearchTree,
+                                equipmentGraph);
+                        break;
+                    case 2:
+                        equipmentList.displayEquipment();
+                        break;
+                    case 3:
+                        searchEquipment(scanner, equipmentGraph, equipmentList);
+                        break;
+                    case 4:
+                        deleteEquipment(scanner, equipmentList, equipmentTree, equipmentSearchTree,
+                                equipmentGraph);
+                        break;
+                    case 5:
+                        addRequest(scanner, requestQueue, equipmentList);
+                        break;
+                    case 6:
+                        processNextRequest(requestQueue, equipmentList);
+                        break;
+                    case 7:
+                        requestQueue.displayRequests();
+                        break;
+                    case 8:
+                        System.out.println("Preorder traversal:");
+                        equipmentTree.displayPreOrder();
+                        System.out.println("Inorder traversal:");
+                        equipmentTree.displayInOrder();
+                        System.out.println("Postorder traversal:");
+                        equipmentTree.displayPostOrder();
+                        break;
+                    case 9:
+                        searchEquipmentTree(scanner, equipmentSearchTree);
+                        break;
+                    case 10:
+                        equipmentGraph.rebuildGraph(equipmentList.toArray());
+                        System.out.println("Equipment graph built by category.");
+                        break;
+                    case 11:
+                        equipmentGraph.rebuildGraph(equipmentList.toArray());
+                        equipmentGraph.displayGraph();
+                        break;
+                    case 12:
+                        searchEquipmentGraph(scanner, equipmentGraph, equipmentList);
+                        break;
+                    case 13:
+                        searchEquipmentBinary(scanner, equipmentList);
+                        break;
+                    case 14:
+                        displayEquipmentSorted(equipmentList);
+                        break;
+                    case 15:
+                        displayAlgorithmEfficiency();
+                        break;
+                    case 16:
+                        running = false;
+                        System.out.println("Thank you for using the system.");
+                        break;
+                    case 17:
+                        allocateRequestsGreedy(requestQueue, equipmentList);
+                        break;
+                    case 18:
+                        evaluateExpression(scanner);
+                        break;
+                    default:
+                        System.out.println("Invalid choice. Please try again.");
+                }
             }
         }
-
-        scanner.close();
-    }
-
-    private static void displayMenu() {
-        System.out.println();
-        System.out.println("1. Add Equipment");
-        System.out.println("2. Display Equipment");
-        System.out.println("3. Search Equipment");
-        System.out.println("4. Delete Equipment");
-        System.out.println("5. Add Equipment Request to Queue");
-        System.out.println("6. Process Next Request (FIFO)");
-        System.out.println("7. Display Pending Requests");
-        System.out.println("8. Display Equipment Tree Traversals");
-        System.out.println("9. Search Equipment Using Binary Search Tree");
-        System.out.println("10. Add Connection Between Lab Locations");
-        System.out.println("11. Display Location Graph");
-        System.out.println("12. Traverse Locations Using BFS");
-        System.out.println("13. Search Equipment Using Binary Search");
-        System.out.println("14. Display Equipment Sorted by ID (Insertion Sort)");
-        System.out.println("15. Compare Algorithm Efficiency");
-        System.out.println("16. Exit");
-        System.out.println("17. Allocate Pending Requests (Greedy)");
-        System.out.println("18. Evaluate Arithmetic Expression Using Stack");
     }
 
     private static void addEquipment(Scanner scanner, EquipmentLinkedList equipmentList,
                                      EquipmentBinaryTree equipmentTree,
-                                     EquipmentBinarySearchTree equipmentSearchTree) {
+                                     EquipmentBinarySearchTree equipmentSearchTree,
+                                     EquipmentLocationGraph equipmentGraph) {
         String id = readText(scanner, "Enter equipment ID: ");
         String name = readText(scanner, "Enter equipment name: ");
         String category = readText(scanner, "Enter category: ");
@@ -133,29 +114,27 @@ public class Main {
         equipmentList.insertEquipment(equipment);
         equipmentTree.insertEquipment(equipment);
         equipmentSearchTree.insertEquipment(equipment);
+        equipmentGraph.rebuildGraph(equipmentList.toArray());
         System.out.println("Equipment added successfully.");
     }
 
-    private static void searchEquipment(Scanner scanner, EquipmentLinkedList equipmentList) {
+    private static void searchEquipment(Scanner scanner, EquipmentLocationGraph equipmentGraph,
+                                        EquipmentLinkedList equipmentList) {
+        equipmentGraph.rebuildGraph(equipmentList.toArray());
         String id = readText(scanner, "Enter equipment ID to search: ");
-        Equipment equipment = equipmentList.searchEquipment(id);
-
-        if (equipment == null) {
-            System.out.println("Equipment not found.");
-        } else {
-            System.out.println("Equipment found:");
-            System.out.println(equipment);
-        }
+        equipmentGraph.breadthFirstSearch(id);
     }
 
     private static void deleteEquipment(Scanner scanner, EquipmentLinkedList equipmentList,
                                         EquipmentBinaryTree equipmentTree,
-                                        EquipmentBinarySearchTree equipmentSearchTree) {
+                                        EquipmentBinarySearchTree equipmentSearchTree,
+                                        EquipmentLocationGraph equipmentGraph) {
         String id = readText(scanner, "Enter equipment ID to delete: ");
 
         if (equipmentList.deleteEquipment(id)) {
             equipmentTree.deleteEquipment(id);
             equipmentSearchTree.deleteEquipment(id);
+            equipmentGraph.rebuildGraph(equipmentList.toArray());
             System.out.println("Equipment deleted successfully.");
         } else {
             System.out.println("Equipment not found.");
@@ -230,21 +209,12 @@ public class Main {
         }
     }
 
-    private static void addLocationConnection(Scanner scanner,
-                                              EquipmentLocationGraph locationGraph) {
-        String firstLocation = readText(scanner, "Enter the first lab location: ");
-        String secondLocation = readText(scanner, "Enter the connected lab location: ");
-        if (locationGraph.addConnection(firstLocation, secondLocation)) {
-            System.out.println("Location connection added.");
-        } else {
-            System.out.println("Connection not added. Use two different locations and avoid duplicates.");
-        }
-    }
-
-    private static void traverseLocations(Scanner scanner,
-                                          EquipmentLocationGraph locationGraph) {
-        String startingLocation = readText(scanner, "Enter the starting lab location: ");
-        locationGraph.breadthFirstTraversal(startingLocation);
+    private static void searchEquipmentGraph(Scanner scanner,
+                                             EquipmentLocationGraph equipmentGraph,
+                                             EquipmentLinkedList equipmentList) {
+        equipmentGraph.rebuildGraph(equipmentList.toArray());
+        String equipmentId = readText(scanner, "Enter equipment ID to find using the graph: ");
+        equipmentGraph.breadthFirstSearch(equipmentId);
     }
 
     private static void searchEquipmentBinary(Scanner scanner,

@@ -1,233 +1,197 @@
 package phase4;
 
 /**
- * Evaluates arithmetic expressions using manually implemented operator and value stacks.
+ * Evaluates arithmetic expressions using array-backed value and operator stacks.
  */
 public class ExpressionEvaluator {
     private ExpressionEvaluator() {
     }
 
-    /**
-     * Evaluates an infix expression with parentheses and the +, -, *, and / operators.
-     *
-     * @param expression arithmetic expression to evaluate
-     * @return the calculated value
-     * @throws IllegalArgumentException if the expression is invalid or divides by zero
-     */
     public static double evaluate(String expression) {
         if (expression == null || expression.trim().isEmpty()) {
-            throw new IllegalArgumentException("Enter an arithmetic expression.");
+            throw new IllegalArgumentException("Expression cannot be empty.");
         }
 
-        ValueStack values = new ValueStack(expression.length() + 1);
-        OperatorStack operators = new OperatorStack(expression.length() + 1);
-        boolean expectingOperand = true;
-        int index = 0;
+        double[] values = new double[expression.length() + 1];
+        char[] operators = new char[expression.length() + 1];
+        int valueCount = 0;
+        int operatorCount = 0;
+        boolean expectsValue = true;
 
-        while (index < expression.length()) {
-            char current = expression.charAt(index);
-            if (Character.isWhitespace(current)) {
+        for (int index = 0; index < expression.length();) {
+            char character = expression.charAt(index);
+            if (Character.isWhitespace(character)) {
                 index++;
                 continue;
             }
 
-            if (Character.isDigit(current) || current == '.') {
-                if (!expectingOperand) {
-                    throw new IllegalArgumentException("Place an operator between numbers.");
-                }
-                int start = index;
-                boolean decimalPointSeen = false;
-                while (index < expression.length()) {
-                    char digit = expression.charAt(index);
-                    if (Character.isDigit(digit)) {
-                        index++;
-                    } else if (digit == '.' && !decimalPointSeen) {
-                        decimalPointSeen = true;
-                        index++;
-                    } else {
-                        break;
-                    }
-                }
-                String number = expression.substring(start, index);
-                if (".".equals(number)) {
-                    throw new IllegalArgumentException("A decimal point must have digits.");
-                }
-                values.push(Double.parseDouble(number));
-                expectingOperand = false;
-                continue;
-            }
-
-            if (current == '(') {
-                if (!expectingOperand) {
-                    throw new IllegalArgumentException("Place an operator before the parenthesis.");
-                }
-                operators.push(current);
-                index++;
-                continue;
-            }
-
-            if (current == ')') {
-                if (expectingOperand) {
-                    throw new IllegalArgumentException("A closing parenthesis needs an operand.");
-                }
-                while (!operators.isEmpty() && operators.peek() != '(') {
-                    applyTopOperator(values, operators);
-                }
-                if (operators.isEmpty()) {
-                    throw new IllegalArgumentException("There is no matching opening parenthesis.");
-                }
-                operators.pop();
-                while (!operators.isEmpty() && isUnary(operators.peek())) {
-                    applyTopOperator(values, operators);
-                }
-                expectingOperand = false;
-                index++;
-                continue;
-            }
-
-            if (isOperator(current)) {
-                if (expectingOperand) {
-                    if (current != '+' && current != '-') {
-                        throw new IllegalArgumentException("An operand is missing before the operator.");
-                    }
-                    operators.push(current == '-' ? '~' : '#');
+            if (expectsValue) {
+                if (character == '(') {
+                    operators[operatorCount++] = '(';
                     index++;
                     continue;
                 }
-                while (!operators.isEmpty() && operators.peek() != '('
-                        && precedence(operators.peek()) >= precedence(current)) {
-                    applyTopOperator(values, operators);
+                if (character == '+' || character == '-') {
+                    operators[operatorCount++] = character == '-' ? 'n' : 'p';
+                    index++;
+                    continue;
                 }
-                operators.push(current);
-                expectingOperand = true;
+                if (Character.isDigit(character) || character == '.') {
+                    int numberStart = index;
+                    boolean hasDigit = false;
+                    boolean hasDecimalPoint = false;
+                    while (index < expression.length()) {
+                        char numberCharacter = expression.charAt(index);
+                        if (Character.isDigit(numberCharacter)) {
+                            hasDigit = true;
+                            index++;
+                        } else if (numberCharacter == '.' && !hasDecimalPoint) {
+                            hasDecimalPoint = true;
+                            index++;
+                        } else {
+                            break;
+                        }
+                    }
+                    if (!hasDigit) {
+                        throw new IllegalArgumentException("A number is required.");
+                    }
+
+                    String numberText = expression.substring(numberStart, index);
+                    double number;
+                    try {
+                        number = Double.parseDouble(numberText);
+                    } catch (NumberFormatException exception) {
+                        throw new IllegalArgumentException("Invalid number: " + numberText);
+                    }
+                    if (!Double.isFinite(number)) {
+                        throw new IllegalArgumentException("Number is outside the supported range.");
+                    }
+
+                    values[valueCount++] = number;
+                    while (operatorCount > 0
+                            && (operators[operatorCount - 1] == 'n'
+                            || operators[operatorCount - 1] == 'p')) {
+                        char unaryOperator = operators[--operatorCount];
+                        values[valueCount - 1] = unaryOperator == 'n'
+                                ? -values[valueCount - 1]
+                                : values[valueCount - 1];
+                        ensureFinite(values[valueCount - 1]);
+                    }
+                    expectsValue = false;
+                    continue;
+                }
+                throw new IllegalArgumentException("Missing operand.");
+            }
+
+            if (character == ')') {
+                while (operatorCount > 0 && operators[operatorCount - 1] != '(') {
+                    valueCount = applyOperator(values, valueCount, operators[--operatorCount]);
+                }
+                if (operatorCount == 0) {
+                    throw new IllegalArgumentException("Mismatched closing parenthesis.");
+                }
+                operatorCount--;
+                while (operatorCount > 0
+                        && (operators[operatorCount - 1] == 'n'
+                        || operators[operatorCount - 1] == 'p')) {
+                    char unaryOperator = operators[--operatorCount];
+                    values[valueCount - 1] = unaryOperator == 'n'
+                            ? -values[valueCount - 1]
+                            : values[valueCount - 1];
+                    ensureFinite(values[valueCount - 1]);
+                }
                 index++;
                 continue;
             }
 
-            throw new IllegalArgumentException("Unsupported character: " + current);
+            if (character == '+' || character == '-' || character == '*'
+                    || character == '/') {
+                while (operatorCount > 0
+                        && operators[operatorCount - 1] != '('
+                        && precedence(operators[operatorCount - 1])
+                        >= precedence(character)) {
+                    valueCount = applyOperator(
+                            values, valueCount, operators[--operatorCount]);
+                }
+                operators[operatorCount++] = character;
+                expectsValue = true;
+                index++;
+                continue;
+            }
+
+            if (character == '(') {
+                throw new IllegalArgumentException("Missing operator before parenthesis.");
+            }
+            throw new IllegalArgumentException("Unsupported character: " + character);
         }
 
-        if (expectingOperand) {
-            throw new IllegalArgumentException("The expression ends before an operand.");
+        if (expectsValue) {
+            throw new IllegalArgumentException("Expression is missing an operand.");
         }
-        while (!operators.isEmpty()) {
-            if (operators.peek() == '(') {
-                throw new IllegalArgumentException("There is no matching closing parenthesis.");
+
+        while (operatorCount > 0) {
+            char operator = operators[--operatorCount];
+            if (operator == '(') {
+                throw new IllegalArgumentException("Mismatched opening parenthesis.");
             }
-            applyTopOperator(values, operators);
+            if (operator == 'n' || operator == 'p') {
+                throw new IllegalArgumentException("Expression is missing a value.");
+            }
+            valueCount = applyOperator(values, valueCount, operator);
         }
-        if (values.size() != 1) {
-            throw new IllegalArgumentException("The expression is not valid.");
+
+        if (valueCount != 1) {
+            throw new IllegalArgumentException("Malformed expression.");
         }
-        double result = values.pop();
-        if (Double.isNaN(result) || Double.isInfinite(result)) {
-            throw new IllegalArgumentException("The result is outside the supported range.");
-        }
-        return result;
+        ensureFinite(values[0]);
+        return values[0];
     }
 
-    private static void applyTopOperator(ValueStack values, OperatorStack operators) {
-        char operator = operators.pop();
-        if (isUnary(operator)) {
-            if (values.isEmpty()) {
-                throw new IllegalArgumentException("A unary operator needs an operand.");
-            }
-            double value = values.pop();
-            values.push(operator == '~' ? -value : value);
-            return;
+    private static int applyOperator(double[] values, int valueCount, char operator) {
+        if (valueCount < 2) {
+            throw new IllegalArgumentException("Missing operand.");
         }
-        if (values.size() < 2) {
-            throw new IllegalArgumentException("An operator needs two operands.");
-        }
-        double right = values.pop();
-        double left = values.pop();
+        double right = values[--valueCount];
+        double left = values[--valueCount];
+        double result;
+
         switch (operator) {
             case '+':
-                values.push(left + right);
+                result = left + right;
                 break;
             case '-':
-                values.push(left - right);
+                result = left - right;
                 break;
             case '*':
-                values.push(left * right);
+                result = left * right;
                 break;
             case '/':
                 if (right == 0.0) {
-                    throw new IllegalArgumentException("Division by zero is not allowed.");
+                    throw new IllegalArgumentException("Division by zero.");
                 }
-                values.push(left / right);
+                result = left / right;
                 break;
             default:
-                throw new IllegalArgumentException("Unsupported operator: " + operator);
+                throw new IllegalArgumentException("Invalid operator.");
         }
-    }
-
-    private static boolean isOperator(char character) {
-        return character == '+' || character == '-' || character == '*'
-                || character == '/';
-    }
-
-    private static boolean isUnary(char operator) {
-        return operator == '~' || operator == '#';
+        ensureFinite(result);
+        values[valueCount++] = result;
+        return valueCount;
     }
 
     private static int precedence(char operator) {
-        if (isUnary(operator)) {
-            return 3;
-        }
         if (operator == '*' || operator == '/') {
             return 2;
         }
-        return 1;
+        if (operator == '+' || operator == '-') {
+            return 1;
+        }
+        return 0;
     }
 
-    private static final class ValueStack {
-        private final double[] values;
-        private int top = -1;
-
-        private ValueStack(int capacity) {
-            values = new double[capacity];
-        }
-
-        private void push(double value) {
-            values[++top] = value;
-        }
-
-        private double pop() {
-            return values[top--];
-        }
-
-        private int size() {
-            return top + 1;
-        }
-
-        private boolean isEmpty() {
-            return top < 0;
-        }
-    }
-
-    private static final class OperatorStack {
-        private final char[] operators;
-        private int top = -1;
-
-        private OperatorStack(int capacity) {
-            operators = new char[capacity];
-        }
-
-        private void push(char operator) {
-            operators[++top] = operator;
-        }
-
-        private char pop() {
-            return operators[top--];
-        }
-
-        private char peek() {
-            return operators[top];
-        }
-
-        private boolean isEmpty() {
-            return top < 0;
+    private static void ensureFinite(double value) {
+        if (!Double.isFinite(value)) {
+            throw new IllegalArgumentException("Result is outside the supported finite range.");
         }
     }
 }

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inventory - Lab Equipment Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="/" aria-label="Lab Equipment Desk home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>fieldwork<span class="brand-sub">LAB SYSTEMS</span></span></a>
+            <div class="nav-label">WORKSPACE</div>
+            <nav class="side-nav" aria-label="Main navigation">
+                <a class="nav-link" href="/"><span class="nav-glyph grid-glyph" aria-hidden="true"></span>Overview</a>
+                <a class="nav-link active" href="/inventory"><span class="nav-glyph box-glyph" aria-hidden="true"></span>Inventory</a>
+                <a class="nav-link" href="/requests"><span class="nav-glyph list-glyph" aria-hidden="true"></span>Requests<span class="nav-count" id="nav-request-count">0</span></a>
+            </nav>
+            <div class="sidebar-bottom"><div class="lab-card"><span class="live-dot"></span><div><strong>Central Stores</strong><small>Equipment desk</small></div></div><div class="sidebar-foot">DATA STRUCTURES PROJECT</div></div>
+        </aside>
+        <main class="main-content">
+            <header class="topbar"><div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong>Inventory</strong></div><div class="topbar-right"><span class="server-state"><i></i>Java server</span><button class="logout-button" id="logout-button" type="button">Logout</button><span class="avatar">LA</span></div></header>
+            <section class="page-intro"><div><p class="eyebrow">STOCKROOM</p><h1>Equipment inventory<span class="title-period">.</span></h1><p class="intro-copy">View and manage available equipment records.</p></div><button class="button button-primary" id="open-equipment-dialog" type="button"><span class="button-plus" aria-hidden="true">+</span> Add equipment</button></section>
+            <div class="section-heading">
+                <div><p class="eyebrow">CURRENT STOCK</p><h2>All equipment</h2></div>
+                <label class="search-field"><span aria-hidden="true">⌕</span><input id="inventory-search" type="search" placeholder="Find equipment" aria-label="Search equipment"></label>
+            </div>
+            <section class="inventory-panel" aria-label="Equipment inventory table">
+                <div class="table-scroll"><table><thead><tr><th>ITEM</th><th>ASSET ID</th><th>CATEGORY</th><th>LOCATION</th><th>AVAILABLE</th><th>STATUS</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="inventory-rows"><tr><td colspan="7" class="empty-cell">Connecting to inventory…</td></tr></tbody></table></div>
+                <footer class="table-footer"><span id="inventory-count">0 items</span><span class="table-footer-note"><i class="live-dot"></i> Live inventory</span></footer>
+            </section>
+            <footer class="page-footer"><span>FIELDWORK <b>·</b> EQUIPMENT MANAGEMENT</span><span>MYSQL DATABASE <i class="live-dot"></i></span></footer>
+        </main>
+    </div>
+    <dialog id="equipment-dialog" class="equipment-dialog">
+        <form id="equipment-form" method="dialog">
+            <div class="dialog-heading"><div><p class="eyebrow">STOCKROOM</p><h2>Add equipment</h2></div><button class="dialog-close" type="button" id="close-equipment-dialog" aria-label="Close dialog">×</button></div>
+            <label>Equipment name<input name="equipmentName" required maxlength="80" placeholder="e.g. Digital caliper"></label>
+            <div class="form-row"><label>Asset ID<input name="equipmentId" required maxlength="24" placeholder="EQ-105"></label><label>Category<input name="category" required maxlength="40" placeholder="Measurement"></label></div>
+            <div class="form-row"><label>Location<input name="location" required maxlength="60" placeholder="Workshop"></label><label>Units<input name="quantity" type="number" min="1" value="1" required></label></div>
+            <label>Availability<select name="availability" required><option value="Available">Available</option><option value="In use">In use</option><option value="Under maintenance">Under maintenance</option></select></label>
+            <p class="form-message" id="equipment-message" role="status"></p>
+            <div class="dialog-actions"><button class="button button-quiet" type="button" id="cancel-equipment">Cancel</button><button class="button button-primary" type="submit">Add equipment</button></div>
+        </form>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

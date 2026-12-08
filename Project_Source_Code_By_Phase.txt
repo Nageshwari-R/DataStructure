@@ -1,0 +1,222 @@
+LABORATORY EQUIPMENT MANAGEMENT SYSTEM
+IMPORTANT SOURCE CODE - PHASE-WISE EXCERPTS
+
+Selected core algorithms from the project. These excerpts focus on the data
+structures and operations most relevant to the project documentation.
+
+======================================================================
+MODULE 1 - LINKED LIST AND FIFO REQUEST QUEUE
+======================================================================
+
+FILE: src\main\java\phase1\EquipmentLinkedList.java
+Operation: Insert equipment at the end of the linked list.
+
+    public void insertEquipment(Equipment equipment) {
+        if (equipment == null) {
+            return;
+        }
+
+        EquipmentNode newNode = new EquipmentNode(equipment);
+        if (head == null) {
+            head = newNode;
+            return;
+        }
+
+        EquipmentNode current = head;
+        while (current.next != null) {
+            current = current.next;
+        }
+        current.next = newNode;
+    }
+
+FILE: src\main\java\phase1\EquipmentLinkedList.java
+Operation: Search equipment by ID.
+
+    public Equipment searchEquipment(String equipmentId) {
+        if (equipmentId == null) {
+            return null;
+        }
+
+        EquipmentNode current = head;
+        while (current != null) {
+            String currentId = current.data.getEquipmentId();
+            if (currentId != null
+                    && currentId.equalsIgnoreCase(equipmentId)) {
+                return current.data;
+            }
+            current = current.next;
+        }
+        return null;
+    }
+
+FILE: src\main\java\phase1\RequestQueue.java
+Operations: Add a request to the rear; remove the oldest request.
+
+    public void enqueueRequest(EquipmentRequest request) {
+        if (request == null) {
+            return;
+        }
+        RequestNode newNode = new RequestNode(request);
+        if (rear == null) {
+            front = newNode;
+            rear = newNode;
+            return;
+        }
+        rear.next = newNode;
+        rear = newNode;
+    }
+
+    public EquipmentRequest dequeueRequest() {
+        if (front == null) {
+            return null;
+        }
+        EquipmentRequest request = front.data;
+        front = front.next;
+        if (front == null) {
+            rear = null;
+        }
+        return request;
+    }
+
+======================================================================
+MODULE 2 - BINARY TREE TRAVERSALS
+======================================================================
+
+FILE: src\main\java\phase2\EquipmentBinaryTree.java
+The three depth-first traversals visit each equipment node in a different
+order: root-left-right, left-root-right, and left-right-root.
+
+    private void displayPreOrder(TreeNode node) {
+        if (node == null) {
+            return;
+        }
+        System.out.println(node.equipment);
+        displayPreOrder(node.left);
+        displayPreOrder(node.right);
+    }
+
+    private void displayInOrder(TreeNode node) {
+        if (node == null) {
+            return;
+        }
+        displayInOrder(node.left);
+        System.out.println(node.equipment);
+        displayInOrder(node.right);
+    }
+
+    private void displayPostOrder(TreeNode node) {
+        if (node == null) {
+            return;
+        }
+        displayPostOrder(node.left);
+        displayPostOrder(node.right);
+        System.out.println(node.equipment);
+    }
+
+======================================================================
+MODULE 3 - SEARCHING AND SORTING
+======================================================================
+
+FILE: src\main\java\phase3\EquipmentAlgorithms.java
+Binary search: searches equipment IDs in an array sorted by ID.
+
+    public static Equipment binarySearchById(
+            Equipment[] sortedEquipment, String equipmentId) {
+        if (sortedEquipment == null || equipmentId == null
+                || sortedEquipment.length == 0) {
+            return null;
+        }
+
+        int low = 0;
+        int high = sortedEquipment.length - 1;
+        while (low <= high) {
+            int middle = low + (high - low) / 2;
+            Equipment current = sortedEquipment[middle];
+            if (current == null || current.getEquipmentId() == null) {
+                return null;
+            }
+
+            int comparison = current.getEquipmentId()
+                    .compareToIgnoreCase(equipmentId);
+            if (comparison == 0) {
+                return current;
+            }
+            if (comparison < 0) {
+                low = middle + 1;
+            } else {
+                high = middle - 1;
+            }
+        }
+        return null;
+    }
+
+FILE: src\main\java\phase3\EquipmentAlgorithms.java
+Insertion sort: orders equipment by ID before binary search.
+
+    public static void insertionSortById(Equipment[] equipment) {
+        if (equipment == null || equipment.length < 2) {
+            return;
+        }
+
+        for (int index = 1; index < equipment.length; index++) {
+            Equipment current = equipment[index];
+            if (current == null) {
+                continue;
+            }
+            int previousIndex = index - 1;
+            while (previousIndex >= 0 && equipment[previousIndex] != null
+                    && equipment[previousIndex].getEquipmentId() != null
+                    && current.getEquipmentId() != null
+                    && equipment[previousIndex].getEquipmentId()
+                            .compareToIgnoreCase(current.getEquipmentId()) > 0) {
+                equipment[previousIndex + 1] = equipment[previousIndex];
+                previousIndex--;
+            }
+            equipment[previousIndex + 1] = current;
+        }
+    }
+
+======================================================================
+MODULE 4 - GREEDY REQUEST ALLOCATION
+======================================================================
+
+FILE: src\main\java\phase4\GreedyRequestAllocator.java
+Pending requests are processed from the smallest requested quantity to the
+largest. Inventory is reduced only when the full request can be allocated.
+
+    public static AllocationOutcome[] allocate(
+            RequestQueue requestQueue, EquipmentLinkedList equipmentList) {
+        EquipmentRequest[] requests = requestQueue.drainRequests();
+        sortByRequestedQuantity(requests);
+        AllocationOutcome[] outcomes =
+                new AllocationOutcome[requests.length];
+
+        for (int index = 0; index < requests.length; index++) {
+            EquipmentRequest request = requests[index];
+            Equipment equipment =
+                    equipmentList.searchEquipment(request.getEquipmentId());
+            boolean allocated = equipment != null
+                    && equipment.allocateQuantity(
+                            request.getRequestedQuantity());
+            int remainingQuantity =
+                    equipment == null ? -1 : equipment.getQuantity();
+            outcomes[index] = new AllocationOutcome(
+                    request, allocated, remainingQuantity);
+        }
+        return outcomes;
+    }
+
+    private static void sortByRequestedQuantity(
+            EquipmentRequest[] requests) {
+        for (int index = 1; index < requests.length; index++) {
+            EquipmentRequest current = requests[index];
+            int previousIndex = index - 1;
+            while (previousIndex >= 0
+                    && requests[previousIndex].getRequestedQuantity()
+                            > current.getRequestedQuantity()) {
+                requests[previousIndex + 1] = requests[previousIndex];
+                previousIndex--;
+            }
+            requests[previousIndex + 1] = current;
+        }
+    }

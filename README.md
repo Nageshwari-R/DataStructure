@@ -1,4 +1,8 @@
 # Data-structure-project
+16
+mvn clean compile
+mvn "-Dexec.mainClass=EquipmentWebServer" org.codehaus.mojo:exec-maven-plugin:3.5.0:java
+
 
 ## Laboratory Equipment Management System
 
@@ -7,7 +11,7 @@ A beginner-friendly Java console project for an MCA I Semester Data Structures c
 The project follows the phases in the project notes. The current program implements:
 
 - Phase 1 linked-list equipment storage and a FIFO request queue.
-- Phase 2 binary-tree traversals, binary-search-tree equipment lookup, and a graph of lab locations.
+- Phase 2 binary-tree traversals, binary-search-tree equipment lookup, and a category-based equipment graph.
 - Phase 3 binary search and insertion sort, with an asymptotic-efficiency comparison.
 - Phase 4 greedy allocation of pending equipment requests.
 - A Java console interface and a browser interface built with HTML, CSS, and JavaScript.
@@ -41,6 +45,8 @@ LaboratoryEquipmentManagementSystem/
 |           `-- phase4/
 |               |-- GreedyRequestAllocator.java
 |               `-- ExpressionEvaluator.java
+|-- src/test/java/phase2/
+|   `-- EquipmentLocationGraphTest.java
 |-- web/
 |   |-- index.html
 |   |-- styles.css
@@ -218,10 +224,10 @@ The tree is not self-balancing. Search and update take `O(h)` time, where `h` is
 
 ### 8. `EquipmentLocationGraph.java`
 
-This class models connections between laboratory locations as an undirected graph. Each vertex is a location, and each edge is a direct connection. A manually implemented adjacency list stores the graph; adding a connection adds each location to the other's neighbor list. Repeated connections and connections from a location to itself are rejected.
+This class models equipment records as vertices in an undirected graph. `rebuildGraph()` creates one vertex for each inventory record and connects equipment in the same category. A manually implemented adjacency list stores the edges, and a manually implemented FIFO queue supports breadth-first search.
 
-- `displayGraph()` prints every location and its direct neighbors.
-- `breadthFirstTraversal(startingLocation)` uses a manually implemented FIFO queue and a visited flag to visit locations reachable from the selected start. It does not visit disconnected components in the same run.
+- `displayGraph()` prints each equipment ID and its directly connected equipment IDs.
+- `searchEquipment(equipmentId)` searches by ID with breadth-first traversal. It checks each graph component, so equipment can be found even when its category has no connection to other categories.
 
 ### 9. `EquipmentAlgorithms.java`
 
@@ -279,33 +285,12 @@ This is similar to students standing in a line. The student who arrives first is
 2. Creates an `EquipmentLinkedList` object.
 3. Creates a `RequestQueue` object.
 4. Creates an `EquipmentBinaryTree` and an `EquipmentBinarySearchTree` for equipment.
-5. Creates an `EquipmentLocationGraph` for laboratory location connections.
-6. Repeatedly displays the menu while `running` is `true`.
+5. Creates an `EquipmentLocationGraph` for category-based equipment search.
+6. Repeatedly prompts for a menu choice while `running` is `true` (the numbered options are not printed in the console).
 7. Uses a `switch` statement to call the selected operation.
 8. Closes the scanner when the user selects Exit.
 
-### `displayMenu()`
-
-Prints the available menu options, including FIFO processing and the Phase 4 greedy allocator:
-
-1. Add Equipment
-2. Display Equipment
-3. Search Equipment
-4. Delete Equipment
-5. Add Equipment Request to Queue
-6. Process Next Request
-7. Display Pending Requests
-8. Display Equipment Tree Traversals
-9. Search Equipment Using Binary Search Tree
-10. Add Connection Between Lab Locations
-11. Display Location Graph
-12. Traverse Locations Using BFS
-13. Search Equipment Using Binary Search
-14. Display Equipment Sorted by ID (Insertion Sort)
-15. Compare Algorithm Efficiency
-16. Exit
-17. Allocate Pending Requests (Greedy)
-18. Evaluate Arithmetic Expression Using Stack
+The console accepts the numbered menu choices through the `Enter your choice:` prompt without printing the options.
 
 ### `addEquipment(...)`
 
@@ -337,9 +322,9 @@ Reads a whole number safely. If the user enters text or a negative number, it di
 
 - Option 8 displays the binary tree in preorder, inorder, and postorder.
 - Option 9 searches the ID-ordered binary search tree for an equipment record.
-- Option 10 adds an undirected connection between two lab locations.
-- Option 11 displays the graph's adjacency lists.
-- Option 12 performs a breadth-first traversal from a chosen location.
+- Option 10 rebuilds the equipment graph from the current inventory.
+- Option 11 displays equipment IDs and their same-category connections.
+- Option 12 searches for an equipment ID using breadth-first graph traversal.
 
 ### Phase 3 menu operations
 
@@ -387,6 +372,14 @@ mvn -version
 ```
 
 Maven downloads the project dependencies and compiles the Java sources on the first run.
+
+### Automated tests
+
+Run the JUnit tests, including the equipment graph BFS tests, with:
+
+```powershell
+mvn test
+```
 
 ### Console application
 
@@ -503,10 +496,10 @@ The following list summarizes the requirements from the project notes and their 
 1. Store equipment in a binary tree for structured data storage.
 2. Perform preorder, inorder, and postorder tree traversals.
 3. Use a binary search tree for efficient equipment-ID access.
-4. Represent connections between lab locations as an adjacency-list graph.
+4. Represent equipment as an adjacency-list graph, connecting records by category.
 5. Perform a simple graph traversal. This project uses breadth-first search (BFS).
 
-Equipment added or deleted through the menu is reflected in both equipment trees. Graph connections are entered separately because they describe relationships between locations, not equipment records.
+Equipment added or deleted through the menu is reflected in both equipment trees and the category-based equipment graph.
 
 ### Phase 3: Search and Sorting (Implemented)
 

@@ -48,46 +48,57 @@ function showToast(message, isError = false) {
 }
 
 function renderEquipment() {
-    const query = elements.inventorySearch.value.trim().toLowerCase();
+    const query = elements.inventorySearch ? elements.inventorySearch.value.trim().toLowerCase() : '';
     const visible = equipment.filter(item => [item.equipmentName, item.equipmentId, item.category, item.location]
         .some(value => value.toLowerCase().includes(query)));
-    elements.inventoryRows.innerHTML = visible.length
-        ? visible.map((item, index) => {
-            const low = item.quantity <= 2;
-            const maintenance = item.availability.toLowerCase().includes('maintenance');
-            const initials = item.equipmentName.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
-            return `<tr>
-                <td><div class="item-cell"><span class="item-mark ${itemColors[index % itemColors.length]}">${itemGlyphs[index % itemGlyphs.length]}</span>${escapeHtml(item.equipmentName)}</div></td>
-                <td class="asset-id">${escapeHtml(item.equipmentId)}</td>
-                <td>${escapeHtml(item.category)}</td>
-                <td>${escapeHtml(item.location)}</td>
-                <td><span class="stock-value ${low ? 'low' : ''}">${item.quantity} units</span></td>
-                <td><span class="status-pill ${maintenance ? 'maintenance' : ''}">${escapeHtml(item.availability)}</span></td>
-                <td><button class="row-action" type="button" data-remove="${escapeHtml(item.equipmentId)}" aria-label="Remove ${escapeHtml(item.equipmentName)}" title="Remove equipment">×</button></td>
-            </tr>`;
-        }).join('')
-        : `<tr><td colspan="7" class="empty-cell">${equipment.length ? 'No equipment matches this search.' : 'No equipment records yet.'}</td></tr>`;
+    if (elements.inventoryRows) {
+        elements.inventoryRows.innerHTML = visible.length
+            ? visible.map((item, index) => {
+                const low = item.quantity <= 2;
+                const maintenance = item.availability.toLowerCase().includes('maintenance');
+                return `<tr>
+                    <td><div class="item-cell"><span class="item-mark ${itemColors[index % itemColors.length]}">${itemGlyphs[index % itemGlyphs.length]}</span>${escapeHtml(item.equipmentName)}</div></td>
+                    <td class="asset-id">${escapeHtml(item.equipmentId)}</td>
+                    <td>${escapeHtml(item.category)}</td>
+                    <td>${escapeHtml(item.location)}</td>
+                    <td><span class="stock-value ${low ? 'low' : ''}">${item.quantity} units</span></td>
+                    <td><span class="status-pill ${maintenance ? 'maintenance' : ''}">${escapeHtml(item.availability)}</span></td>
+                    <td><button class="row-action" type="button" data-remove="${escapeHtml(item.equipmentId)}" aria-label="Remove ${escapeHtml(item.equipmentName)}" title="Remove equipment">×</button></td>
+                </tr>`;
+            }).join('')
+            : `<tr><td colspan="7" class="empty-cell">${equipment.length ? 'No equipment matches this search.' : 'No equipment records yet.'}</td></tr>`;
+    }
 
     const units = equipment.reduce((sum, item) => sum + item.quantity, 0);
-    document.querySelector('#metric-units').textContent = units;
-    document.querySelector('#metric-items').textContent = equipment.length;
-    document.querySelector('#metric-low').textContent = equipment.filter(item => item.quantity <= 2).length;
-    elements.inventoryCount.textContent = `${visible.length} ${visible.length === 1 ? 'item' : 'items'}`;
+    const metricUnits = document.querySelector('#metric-units');
+    if (metricUnits) metricUnits.textContent = units;
+    const metricItems = document.querySelector('#metric-items');
+    if (metricItems) metricItems.textContent = equipment.length;
+    const metricLow = document.querySelector('#metric-low');
+    if (metricLow) metricLow.textContent = equipment.filter(item => item.quantity <= 2).length;
+    if (elements.inventoryCount) {
+        elements.inventoryCount.textContent = `${visible.length} ${visible.length === 1 ? 'item' : 'items'}`;
+    }
 
-    const selected = elements.requestEquipment.value;
-    elements.requestEquipment.innerHTML = equipment.length
-        ? equipment.map(item => `<option value="${escapeHtml(item.equipmentId)}">${escapeHtml(item.equipmentName)} · ${item.quantity} left</option>`).join('')
-        : '<option value="">Add equipment first</option>';
-    if (equipment.some(item => item.equipmentId === selected)) elements.requestEquipment.value = selected;
-    elements.requestEquipment.disabled = equipment.length === 0;
+    if (elements.requestEquipment) {
+        const selected = elements.requestEquipment.value;
+        elements.requestEquipment.innerHTML = equipment.length
+            ? equipment.map(item => `<option value="${escapeHtml(item.equipmentId)}">${escapeHtml(item.equipmentName)} · ${item.quantity} left</option>`).join('')
+            : '<option value="">Add equipment first</option>';
+        if (equipment.some(item => item.equipmentId === selected)) elements.requestEquipment.value = selected;
+        elements.requestEquipment.disabled = equipment.length === 0;
+    }
 }
 
 function renderRequests() {
     const count = pendingRequests.length;
-    document.querySelector('#metric-requests').textContent = count;
-    document.querySelector('#heading-request-count').textContent = count;
-    document.querySelector('#nav-request-count').textContent = count;
-    elements.requestList.innerHTML = count
+    const metricRequests = document.querySelector('#metric-requests');
+    if (metricRequests) metricRequests.textContent = count;
+    const headingCount = document.querySelector('#heading-request-count');
+    if (headingCount) headingCount.textContent = count;
+    const navCount = document.querySelector('#nav-request-count');
+    if (navCount) navCount.textContent = count;
+    if (elements.requestList) elements.requestList.innerHTML = count
         ? pendingRequests.map(item => {
             const linkedItem = equipment.find(record => record.equipmentId.toLowerCase() === item.equipmentId.toLowerCase());
             return `<div class="request-item">
@@ -119,8 +130,9 @@ function renderAllocation(outcomes) {
     }).join('');
 }
 
-document.querySelector('#today-date').textContent = new Intl.DateTimeFormat('en', { month: 'short', day: '2-digit', year: 'numeric' }).format(new Date());
-elements.inventorySearch.addEventListener('input', renderEquipment);
+const todayDate = document.querySelector('#today-date');
+if (todayDate) todayDate.textContent = new Intl.DateTimeFormat('en', { month: 'short', day: '2-digit', year: 'numeric' }).format(new Date());
+if (elements.inventorySearch) elements.inventorySearch.addEventListener('input', renderEquipment);
 document.querySelector('#logout-button').addEventListener('click', async () => {
     try {
         await request('/api/logout', {});
@@ -130,17 +142,20 @@ document.querySelector('#logout-button').addEventListener('click', async () => {
     }
 });
 
-document.querySelector('#open-equipment-dialog').addEventListener('click', () => {
+const openEquipmentDialog = document.querySelector('#open-equipment-dialog');
+if (openEquipmentDialog) openEquipmentDialog.addEventListener('click', () => {
     elements.equipmentMessage.textContent = '';
     elements.equipmentDialog.showModal();
 });
-document.querySelector('#close-equipment-dialog').addEventListener('click', () => elements.equipmentDialog.close());
-document.querySelector('#cancel-equipment').addEventListener('click', () => elements.equipmentDialog.close());
-elements.equipmentDialog.addEventListener('click', event => {
+const closeEquipmentDialog = document.querySelector('#close-equipment-dialog');
+if (closeEquipmentDialog) closeEquipmentDialog.addEventListener('click', () => elements.equipmentDialog.close());
+const cancelEquipment = document.querySelector('#cancel-equipment');
+if (cancelEquipment) cancelEquipment.addEventListener('click', () => elements.equipmentDialog.close());
+if (elements.equipmentDialog) elements.equipmentDialog.addEventListener('click', event => {
     if (event.target === elements.equipmentDialog) elements.equipmentDialog.close();
 });
 
-elements.equipmentForm.addEventListener('submit', async event => {
+if (elements.equipmentForm) elements.equipmentForm.addEventListener('submit', async event => {
     event.preventDefault();
     elements.equipmentMessage.textContent = '';
     const values = Object.fromEntries(new FormData(elements.equipmentForm));
@@ -155,7 +170,7 @@ elements.equipmentForm.addEventListener('submit', async event => {
     }
 });
 
-elements.requestForm.addEventListener('submit', async event => {
+if (elements.requestForm) elements.requestForm.addEventListener('submit', async event => {
     event.preventDefault();
     elements.requestMessage.textContent = '';
     const values = Object.fromEntries(new FormData(elements.requestForm));
@@ -170,7 +185,8 @@ elements.requestForm.addEventListener('submit', async event => {
     }
 });
 
-document.querySelector('#run-allocation').addEventListener('click', async event => {
+const runAllocation = document.querySelector('#run-allocation');
+if (runAllocation) runAllocation.addEventListener('click', async event => {
     const button = event.currentTarget;
     button.disabled = true;
     try {
@@ -185,7 +201,8 @@ document.querySelector('#run-allocation').addEventListener('click', async event 
     }
 });
 
-document.querySelector('#process-next').addEventListener('click', async () => {
+const processNext = document.querySelector('#process-next');
+if (processNext) processNext.addEventListener('click', async () => {
     try {
         const result = await request('/api/process', {});
         if (!result.outcome) {
@@ -200,7 +217,7 @@ document.querySelector('#process-next').addEventListener('click', async () => {
     }
 });
 
-elements.inventoryRows.addEventListener('click', async event => {
+if (elements.inventoryRows) elements.inventoryRows.addEventListener('click', async event => {
     const button = event.target.closest('[data-remove]');
     if (!button) return;
     if (!window.confirm(`Remove equipment ${button.dataset.remove}?`)) return;
@@ -213,24 +230,9 @@ elements.inventoryRows.addEventListener('click', async event => {
     }
 });
 
-document.querySelector('#expression-form').addEventListener('submit', async event => {
-    event.preventDefault();
-    const resultElement = document.querySelector('#expression-result');
-    resultElement.classList.remove('result-error');
-    resultElement.textContent = 'Evaluating…';
-    try {
-        const result = await request('/api/expression', {
-            expression: document.querySelector('#expression-input').value
-        });
-        resultElement.textContent = `= ${result.result}`;
-    } catch (error) {
-        resultElement.textContent = error.message;
-        resultElement.classList.add('result-error');
-    }
-});
-
 refresh().catch(() => {
-    document.querySelector('.server-state').innerHTML = '<i style="background:#df6848"></i> Server offline';
-    elements.inventoryRows.innerHTML = '<tr><td colspan="7" class="empty-cell">Could not reach the Java server.</td></tr>';
+    const serverState = document.querySelector('.server-state');
+    if (serverState) serverState.innerHTML = '<i style="background:#df6848"></i> Server offline';
+    if (elements.inventoryRows) elements.inventoryRows.innerHTML = '<tr><td colspan="7" class="empty-cell">Could not reach the Java server.</td></tr>';
     showToast('Start the Java web server to load inventory.', true);
 });

@@ -6,11 +6,9 @@ import phase1.RequestQueue;
 import phase2.EquipmentBinaryTree;
 import phase3.EquipmentAlgorithms;
 import phase3.EquipmentBinarySearchTree;
-import phase4.ExpressionEvaluator;
 import phase4.GreedyRequestAllocator;
 
 import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.ByteArrayOutputStream;
@@ -143,6 +141,18 @@ public class EquipmentWebServer {
                 } else {
                     redirect(exchange, "/login");
                 }
+            } else if ("GET".equals(method) && "/inventory".equals(path)) {
+                if (isAuthenticated(exchange)) {
+                    serveAsset(exchange, "inventory.html", "text/html; charset=utf-8");
+                } else {
+                    redirect(exchange, "/login");
+                }
+            } else if ("GET".equals(method) && "/requests".equals(path)) {
+                if (isAuthenticated(exchange)) {
+                    serveAsset(exchange, "requests.html", "text/html; charset=utf-8");
+                } else {
+                    redirect(exchange, "/login");
+                }
             } else if ("GET".equals(method) && "/login".equals(path)) {
                 if (isAuthenticated(exchange)) {
                     redirect(exchange, "/");
@@ -177,8 +187,6 @@ public class EquipmentWebServer {
                 processNextRequest(exchange);
             } else if ("POST".equals(method) && "/api/equipment/delete".equals(path)) {
                 deleteEquipment(exchange);
-            } else if ("POST".equals(method) && "/api/expression".equals(path)) {
-                evaluateExpression(exchange);
             } else {
                 send(exchange, 404, "{\"error\":\"Not found\"}");
             }
@@ -285,8 +293,8 @@ public class EquipmentWebServer {
         }
         EquipmentRequest request = new EquipmentRequest(required(form, "requestId"), equipmentId,
                 required(form, "studentName"), positiveInteger(form, "requestedQuantity"));
-        if (databaseStore.hasRequestId(request.getRequestId())) {
-            throw new IllegalArgumentException("That request ID already exists.");
+        if (databaseStore.hasRequestId(request.getRequestId(), request.getEquipmentId())) {
+            throw new IllegalArgumentException("That request ID is already used for this equipment.");
         }
         databaseStore.insertRequest(request);
         requestQueue.enqueueRequest(request);
@@ -333,12 +341,6 @@ public class EquipmentWebServer {
         equipmentTree.deleteEquipment(id);
         equipmentSearchTree.deleteEquipment(id);
         send(exchange, 200, "{\"message\":\"Equipment removed.\"}");
-    }
-
-    private void evaluateExpression(HttpExchange exchange) throws IOException {
-        Map<String, String> form = readForm(exchange);
-        double result = ExpressionEvaluator.evaluate(required(form, "expression"));
-        send(exchange, 200, "{\"result\":" + Double.toString(result) + "}");
     }
 
     private String stateJson() {
